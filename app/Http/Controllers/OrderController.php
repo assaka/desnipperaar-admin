@@ -414,7 +414,7 @@ class OrderController extends Controller
             'delivery_mode'   => 'required|in:ophaal,breng,mobiel',
             'box_count'       => 'nullable|integer|min:0',
             'container_count' => 'nullable|integer|min:0',
-            'media'           => 'nullable|array:' . implode(',', array_keys(\App\Support\Pricing::MEDIA_TIERS)),
+            'media'           => 'nullable|array:' . implode(',', array_keys(\App\Support\Pricing::mediaTiers())),
             'media.*'         => 'nullable|integer|min:0|max:100000',
             'draft_lines'     => 'nullable|boolean',
             'branche'         => 'nullable|string|max:255',

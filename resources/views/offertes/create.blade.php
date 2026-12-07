@@ -24,7 +24,7 @@
               'searchUrl' => route('customers.search'),
               'snapshotUrl' => route('pricing.snapshot'),
               'mediaKeys' => array_keys(\App\Support\Pricing::MEDIA_LABELS),
-              'mediaTiers' => \App\Support\Pricing::MEDIA_TIERS,
+              'mediaTiers' => \App\Support\Pricing::mediaTiers(),
               'old' => [
                   'boxes' => (int) old('box_count', 0),
                   'containers' => (int) old('container_count', 0),

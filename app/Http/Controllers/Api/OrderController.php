@@ -219,6 +219,30 @@ class OrderController extends Controller
         //    Amsterdam-korting niet er nog eens bovenop.
         $kennismaking = $this->isKennismakingEligible($data);
 
+        // Minimaal bestelbedrag, op de lijstprijs vóór staffel, kennismaking en
+        // kortingscode. Het winkelwagentje op /order blokkeert dit al; dit vangt
+        // een verouderde pagina of een los verzoek af.
+        $minOrder = \App\Support\Pricing::minOrder();
+        if ($minOrder > 0) {
+            $regular = (float) \App\Support\Pricing::snapshot(
+                (int) ($data['boxes'] ?? 0),
+                (int) ($data['containers'] ?? 0),
+                $mediaItems,
+                false,
+                false,
+            )['subtotal_regular'];
+            if ($regular < $minOrder) {
+                $amount = number_format($minOrder, 2, ($data['lang'] ?? 'nl') === 'en' ? '.' : ',', '');
+                $msg = match ($data['lang'] ?? 'nl') {
+                    'en'    => "The minimum order is € {$amount} excl. VAT, before discount.",
+                    'fr'    => "La commande minimum est de {$amount} € HT, avant remise.",
+                    'es'    => "El pedido mínimo es de € {$amount} sin IVA, antes de descuento.",
+                    default => "Het minimale bestelbedrag is € {$amount} ex btw, vóór korting.",
+                };
+                return response()->json(['error' => $msg, 'message' => $msg, 'errors' => ['min_order' => [$msg]]], 422);
+            }
+        }
+
         $coupon         = ! empty($data['coupon_code']) ? Coupon::findByCode($data['coupon_code']) : null;
         $couponBase     = 0.0;
         $couponDiscount = 0.0;

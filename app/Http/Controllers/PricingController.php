@@ -38,7 +38,7 @@ class PricingController extends Controller
             'boxes'          => 'nullable|integer|min:0|max:5000',
             'containers'     => 'nullable|integer|min:0|max:500',
             'first_box_free' => 'nullable|boolean',
-            'media'          => 'nullable|array:' . implode(',', array_keys(Pricing::MEDIA_TIERS)),
+            'media'          => 'nullable|array:' . implode(',', array_keys(Pricing::mediaTiers())),
             'media.*'        => 'nullable|integer|min:0|max:100000',
         ]);
 

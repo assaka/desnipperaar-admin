@@ -192,18 +192,6 @@ class Pricing
         return $rush ? self::PICKUP_RUSH_FEE : 0.0;
     }
 
-    // Base (tier-0) per-unit prices, excl. BTW. Match the public site (order.html)
-    // and prijzen.html. These equal MEDIA_TIERS[key][0].
-    public const MEDIA_PRICES = [
-        'hdd'     => 8,
-        'ssd'     => 8,
-        'usb'     => 1.5,
-        'phone'   => 9,
-        'laptop'  => 15,
-        'printer' => 20,
-        'tape'    => 1.5,
-    ];
-
     public const MEDIA_LABELS = [
         'hdd'     => 'HDD',
         'ssd'     => 'SSD / NVMe',
@@ -215,18 +203,48 @@ class Pricing
     ];
 
     // Volume staffel per carrier type: unit price at tiers
-    // 1–24 / 25–99 / 100–499 / 500+. Mirrors the public site (order.html
-    // mediaItems[].tiers) and docs/order-backend-pricing-spec.md. Laptop and
-    // printer have no published staffel, so all tiers are equal (flat).
+    // 1–24 / 25–99 / 100–499 / 500+. De stand van dienst staat in
+    // config/desnipperaar.php -> media, gelijk aan site-config.json -> price.media
+    // op de publieke site; dit is alleen de terugval. Laptop en printer hebben
+    // geen staffel, dus vier gelijke treden.
     public const MEDIA_TIERS = [
-        'hdd'     => [8, 6.5, 5, 4],
-        'ssd'     => [8, 6.5, 5, 4],
-        'usb'     => [1.5, 1.25, 1, 0.75],
-        'tape'    => [1.5, 1.25, 1, 0.75],
-        'phone'   => [9, 7.5, 6, 4.75],
-        'laptop'  => [15, 15, 15, 15],
+        'hdd'     => [15, 12.5, 10, 8],
+        'ssd'     => [15, 12.5, 10, 8],
+        'usb'     => [5, 4, 3, 2.5],
+        'tape'    => [5, 4, 3, 2.5],
+        'phone'   => [15, 12.5, 10, 8],
+        'laptop'  => [20, 20, 20, 20],
         'printer' => [20, 20, 20, 20],
     ];
+
+    /**
+     * De staffel per soort datadrager uit de config. Eén getal of een lijst van
+     * één betekent een vaste prijs; een lijst van vier is de staffel. Een
+     * onbruikbare waarde valt terug op MEDIA_TIERS.
+     *
+     * @return array<string, array{0: float, 1: float, 2: float, 3: float}>
+     */
+    public static function mediaTiers(): array
+    {
+        $cfg = (array) config('desnipperaar.media', []);
+        $out = [];
+        foreach (self::MEDIA_TIERS as $key => $fallback) {
+            $raw = $cfg[$key] ?? null;
+            $raw = is_array($raw) ? array_values($raw) : ($raw === null ? [] : [$raw]);
+            $raw = array_values(array_filter($raw, fn ($n) => is_numeric($n) && $n > 0));
+            if (count($raw) === 1) {
+                $raw = array_fill(0, 4, $raw[0]);
+            }
+            $out[$key] = count($raw) === 4 ? array_map('floatval', $raw) : $fallback;
+        }
+        return $out;
+    }
+
+    /** Minimaal bestelbedrag ex btw voor /order, gemeten vóór elke korting. 0 = uit. */
+    public static function minOrder(): float
+    {
+        return (float) config('desnipperaar.min_order', 30);
+    }
 
     /** Tier index for a data-carrier quantity (per carrier type). */
     public static function mediaTierIndex(int $qty): int
@@ -240,8 +258,9 @@ class Pricing
     /** Staffel unit price for a carrier type at the given quantity. 0 for unknown keys. */
     public static function mediaUnit(string $key, int $qty): float
     {
-        if (!isset(self::MEDIA_TIERS[$key])) return 0.0;
-        return (float) self::MEDIA_TIERS[$key][self::mediaTierIndex($qty)];
+        $tiers = self::mediaTiers();
+        if (!isset($tiers[$key])) return 0.0;
+        return (float) $tiers[$key][self::mediaTierIndex($qty)];
     }
 
     // Richer labels used on the invoice, which relabels the lines it copies from
@@ -419,10 +438,11 @@ class Pricing
     public static function mediaLine(string $key, int $qty): ?array
     {
         $qty = (int) $qty;
-        if ($qty <= 0 || !isset(self::MEDIA_TIERS[$key])) {
+        $tiers = self::mediaTiers();
+        if ($qty <= 0 || !isset($tiers[$key])) {
             return null;
         }
-        $base = (float) self::MEDIA_TIERS[$key][0];
+        $base = (float) $tiers[$key][0];
         $unit = self::mediaUnit($key, $qty);
         $row = [
             'label'    => self::MEDIA_LABELS[$key] ?? ucfirst($key),

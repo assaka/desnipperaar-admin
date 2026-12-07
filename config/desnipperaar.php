@@ -63,6 +63,23 @@ return [
         'rent_month' => (float) env('CONTAINER_KEEP_RENT_MONTH', 9.50),
     ],
 
+    // Prijs per datadrager ex btw, staffel [1–24, 25–99, 100–499, 500+]; één
+    // getal is een vaste prijs. Gelijk houden aan site-config.json -> price.media
+    // op de publieke site, anders wijkt de factuur af van wat /order toonde.
+    'media' => [
+        'hdd'     => [15, 12.5, 10, 8],
+        'ssd'     => [15, 12.5, 10, 8],
+        'phone'   => [15, 12.5, 10, 8],
+        'usb'     => [5, 4, 3, 2.5],
+        'tape'    => [5, 4, 3, 2.5],
+        'laptop'  => 20,
+        'printer' => 20,
+    ],
+
+    // Minimaal bestelbedrag ex btw voor bestellingen via /order, gemeten op de
+    // lijstprijs vóór staffel en kortingscode. Publieke site: price.minOrder.
+    'min_order' => (float) env('DESNIPPERAAR_MIN_ORDER', 30),
+
     'pickup' => [
         // Spoed ophalen. Drie standen, want spoed geldt nu wel in regio Amsterdam
         // en nog niet daarbuiten:

@@ -61,7 +61,7 @@ class OrderEditController extends Controller
             'media'             => 'nullable|array',
             'notify'            => 'nullable|boolean',
         ];
-        foreach (array_keys(Pricing::MEDIA_TIERS) as $key) {
+        foreach (array_keys(Pricing::mediaTiers()) as $key) {
             $rules["media.$key"] = 'nullable|integer|min:0|max:10000';
         }
         $data = $request->validate($rules);
@@ -69,7 +69,7 @@ class OrderEditController extends Controller
         // Alleen dragers met een aantal bewaren, zodat er geen rij met 0 in de
         // factuurregels of de mail opduikt.
         $media = [];
-        foreach (array_keys(Pricing::MEDIA_TIERS) as $key) {
+        foreach (array_keys(Pricing::mediaTiers()) as $key) {
             $qty = (int) ($data['media'][$key] ?? 0);
             if ($qty > 0) {
                 $media[$key] = $qty;

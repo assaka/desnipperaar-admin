@@ -97,7 +97,7 @@ class SendTestOrder extends Command
             foreach (explode(',', $raw) as $pair) {
                 [$k, $q] = array_pad(explode(':', trim($pair), 2), 2, null);
                 $k = strtolower(trim((string) $k));
-                if (! isset(\App\Support\Pricing::MEDIA_TIERS[$k]) || (int) $q <= 0) {
+                if (! isset(\App\Support\Pricing::mediaTiers()[$k]) || (int) $q <= 0) {
                     $this->error("Invalid --media entry '{$pair}'. Use key:qty with a known carrier, e.g. hdd:120.");
                     return self::FAILURE;
                 }
