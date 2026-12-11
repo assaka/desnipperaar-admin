@@ -517,11 +517,12 @@ class Order extends Model
      * Telt verstuurde, betaalde en gecrediteerde facturen, met een
      * creditfactuur negatief, dus netto. Staat er alleen nog een concept, dan komt dat bedrag terug met status 'draft', zodat de lijst
      * het als nog niet gefactureerd kan tonen. Zonder factuur valt hij terug op
-     * het geoffreerde bedrag, als dat er is.
+     * het geoffreerde bedrag, als dat er is, en anders op het bestelde bedrag
+     * zoals de orderpagina het uitrekent (na kortingscode).
      *
      * Leest de geladen relatie, geen eigen query.
      *
-     * @return array{amount: ?float, status: string}  status: invoiced|draft|quoted|none
+     * @return array{amount: ?float, status: string}  status: invoiced|draft|quoted|ordered|none
      */
     public function revenue(): array
     {
@@ -539,7 +540,116 @@ class Order extends Model
             return ['amount' => (float) $this->quoted_amount_excl_btw, 'status' => 'quoted'];
         }
 
+        $besteld = $this->priceQuote();
+        $netto   = round((float) $besteld['subtotal'] - (float) ($besteld['coupon']['amount'] ?? 0), 2);
+        if ($netto > 0) {
+            return ['amount' => $netto, 'status' => 'ordered'];
+        }
+
         return ['amount' => null, 'status' => 'none'];
+    }
+
+    /**
+     * Het prijsoverzicht van deze order zoals besteld, met kortingscode: de
+     * afgesproken regels van een offerte op maat, anders dozen, containers,
+     * datadragers en ophaalkosten.
+     */
+    public function priceQuote(): array
+    {
+        if (! empty($this->quote_lines)) {
+            $qlines = collect($this->quote_lines)->map(fn ($l) => [
+                'label'    => $l['label'] ?? '',
+                'qty'      => $l['qty'] ?? 1,
+                'unit'     => $l['unit'] ?? 0,
+                'subtotal' => $l['subtotal'] ?? 0,
+            ])->all();
+            $qsub = (float) ($this->quoted_amount_excl_btw ?? array_sum(array_column($qlines, 'subtotal')));
+
+            return $this->applyCoupon([
+                'lines'    => $qlines,
+                'subtotal' => $qsub,
+                'vat'      => round($qsub * 0.21, 2),
+                'total'    => round($qsub * 1.21, 2),
+            ]);
+        }
+
+        return $this->applyCoupon($this->buildPriceQuote($this->box_count, $this->container_count, $this->media_items ?? []));
+    }
+
+    /** Het prijsoverzicht voor deze aantallen, tegen de prijzen van deze order. */
+    public function buildPriceQuote($boxes, $containers, $media): array
+    {
+        $q = \App\Support\Pricing::quote((int) $boxes, (int) $containers, (bool) $this->pilot, (bool) $this->first_box_free);
+        foreach ((array) $media as $k => $qty) {
+            $line = $this->mediaLine($k, (int) $qty);
+            if ($line !== null) {
+                $q['lines'][] = $line;
+            }
+        }
+        $pickupCost = (float) ($this->pickup_cost ?? 0);
+        if ($pickupCost > 0) {
+            $q['lines'][] = ['label' => \App\Support\Pricing::soonerPickupLabel($this->pickup_km), 'kind' => 'pickup', 'qty' => 1, 'unit' => $pickupCost, 'subtotal' => $pickupCost];
+        }
+        if ($this->keepsContainer()) {
+            $q['lines'] = array_merge($q['lines'], \App\Support\Pricing::keepLines((int) $containers));
+        }
+        $q['subtotal'] = round(array_sum(array_column($q['lines'], 'subtotal')), 2);
+
+        // Pricing::quote() rekent subtotal_regular over dozen en containers; de
+        // dragers en de ophaalkosten komen er hierboven pas bij. Zonder deze
+        // herberekening liet de regel Subtotaal een lager bedrag zien dan de
+        // regels erboven, terwijl btw en totaal wel over het volle bedrag gingen.
+        $q['subtotal_regular'] = round(array_sum(array_map(
+            fn ($l) => $l['was_subtotal'] ?? $l['subtotal'],
+            $q['lines']
+        )), 2);
+        $q['discount'] = round($q['subtotal_regular'] - $q['subtotal'], 2);
+
+        $q['vat']      = round($q['subtotal'] * 0.21, 2);
+        $q['total']    = round($q['subtotal'] + $q['vat'], 2);
+
+        return $q;
+    }
+
+    /**
+     * De kortingscode in het prijsoverzicht, met btw en totaal over het bedrag
+     * na korting. Los van buildPriceQuote(), zodat een op maat gemaakte offerte
+     * hem ook krijgt in plaats van hem stil te laten vallen.
+     */
+    public function applyCoupon(array $q): array
+    {
+        $q['coupon'] = null;
+        if (! $this->hasCoupon()) {
+            return $q;
+        }
+
+        $bedrag = min(round((float) $this->coupon_discount, 2), (float) $q['subtotal']);
+        if ($bedrag <= 0) {
+            return $q;
+        }
+
+        // Via couponLine(), zodat de controle of "25% × € 219,00" ook echt
+        // uitkomt op één plek staat.
+        $line = \App\Support\Pricing::couponLine(
+            $this->coupon_code,
+            $bedrag,
+            $this->coupon_type,
+            $this->coupon_value !== null ? (float) $this->coupon_value : null,
+            (float) $q['subtotal'],
+        );
+
+        $q['coupon'] = [
+            'code'   => $line['code'],
+            'amount' => $bedrag,
+            'pct'    => $line['pct'] ?? null,
+            'base'   => $line['base'] ?? null,
+        ];
+
+        $net        = round((float) $q['subtotal'] - $bedrag, 2);
+        $q['vat']   = round($net * 0.21, 2);
+        $q['total'] = round($net + $q['vat'], 2);
+
+        return $q;
     }
 
     /**

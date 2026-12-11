@@ -61,8 +61,8 @@
                             <span class="text-gray-400">nog niet gepland</span>
                         @endif
                     </td>
-                    {{-- Netto gefactureerd. Grijs is nog geen omzet: een concept
-                         of het geoffreerde bedrag, voor er een factuur is. --}}
+                    {{-- Netto gefactureerd. Grijs is nog geen omzet: een concept,
+                         het geoffreerde of het bestelde bedrag, voor er een factuur is. --}}
                     @php $omzet = $order->revenue(); @endphp
                     <td class="text-right pr-4 whitespace-nowrap">
                         @if ($omzet['amount'] === null)
@@ -70,7 +70,7 @@
                         @elseif ($omzet['status'] === 'invoiced')
                             <span class="{{ $omzet['amount'] < 0 ? 'text-red-700' : '' }}">€ {{ number_format($omzet['amount'], 2, ',', '.') }}</span>
                         @else
-                            <span class="text-gray-400" title="{{ $omzet['status'] === 'draft' ? 'Conceptfactuur, nog niet verstuurd' : 'Geoffreerd bedrag, nog geen factuur' }}">€ {{ number_format($omzet['amount'], 2, ',', '.') }}</span>
+                            <span class="text-gray-400" title="{{ ['draft' => 'Conceptfactuur, nog niet verstuurd', 'quoted' => 'Geoffreerd bedrag, nog geen factuur', 'ordered' => 'Besteld bedrag, nog geen factuur'][$omzet['status']] ?? '' }}">€ {{ number_format($omzet['amount'], 2, ',', '.') }}</span>
                         @endif
                     </td>
                     <td>@include('orders._status')</td>
