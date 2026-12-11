@@ -293,7 +293,7 @@
             const cFirstReg = {{ \App\Support\Pricing::CONTAINER_FIRST }}, cNextReg = {{ \App\Support\Pricing::CONTAINER_NEXT }};
             const cFirst = this.pilot ? 96 : cFirstReg, cNext = this.pilot ? 36 : cNextReg;
             // Staffel per soort datadrager, dezelfde tabel als Pricing::mediaLine().
-            const mTiers = {{ \Illuminate\Support\Js::from(\App\Support\Pricing::mediaTiers()) }};
+            const mTiers = {{ \Illuminate\Support\Js::from(($bon->order->lockedMediaTiers() ?? []) + \App\Support\Pricing::mediaTiers()) }};
             const mTier = (q) => q >= 500 ? 3 : q >= 100 ? 2 : q >= 25 ? 1 : 0;
             const mLabels = this.L.media;
             const mk = (label, qty, unit, regularUnit) => {

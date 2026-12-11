@@ -256,9 +256,9 @@ class Pricing
     }
 
     /** Staffel unit price for a carrier type at the given quantity. 0 for unknown keys. */
-    public static function mediaUnit(string $key, int $qty): float
+    public static function mediaUnit(string $key, int $qty, ?array $tiers = null): float
     {
-        $tiers = self::mediaTiers();
+        $tiers ??= self::mediaTiers();
         if (!isset($tiers[$key])) return 0.0;
         return (float) $tiers[$key][self::mediaTierIndex($qty)];
     }
@@ -435,15 +435,15 @@ class Pricing
      * so templates render the discount the same way as box/container discounts.
      * Returns null for unknown keys or non-positive quantities.
      */
-    public static function mediaLine(string $key, int $qty): ?array
+    public static function mediaLine(string $key, int $qty, ?array $tiers = null): ?array
     {
         $qty = (int) $qty;
-        $tiers = self::mediaTiers();
+        $tiers ??= self::mediaTiers();
         if ($qty <= 0 || !isset($tiers[$key])) {
             return null;
         }
         $base = (float) $tiers[$key][0];
-        $unit = self::mediaUnit($key, $qty);
+        $unit = self::mediaUnit($key, $qty, $tiers);
         $row = [
             'label'    => self::MEDIA_LABELS[$key] ?? ucfirst($key),
             'kind'     => 'media',

@@ -407,7 +407,7 @@ class Invoice extends Model
         // Richer invoice labels; pricing + staffel come from the central Pricing class.
         $mediaLabels = \App\Support\Pricing::MEDIA_LABELS_INVOICE;
         foreach ($media as $k => $q) {
-            $line = \App\Support\Pricing::mediaLine($k, (int) $q);
+            $line = $order->mediaLine($k, (int) $q);
             if ($line !== null) {
                 $line['label'] = $mediaLabels[$k] ?? $line['label'];
                 $lines[] = $line;

@@ -46,7 +46,7 @@ class BonController extends Controller
         $buildQuote = function ($boxes, $containers, $media) use ($order) {
             $q = \App\Support\Pricing::quote((int) $boxes, (int) $containers, (bool) $order->pilot, (bool) $order->first_box_free);
             foreach ((array) $media as $k => $qty) {
-                $line = \App\Support\Pricing::mediaLine($k, (int) $qty);
+                $line = $order->mediaLine($k, (int) $qty);
                 if ($line !== null) {
                     $q['lines'][] = $line;
                 }

@@ -570,6 +570,31 @@ class Order extends Model
     }
 
     /**
+     * De staffel datadragers waartegen deze order besteld is, als die is
+     * vastgezet (quote_locked + price_snapshot.media_tiers). Zo houdt een order
+     * van vóór een prijswijziging zijn oude prijs op de orderpagina, de bon en
+     * de factuur. Null = de actuele prijzen uit de config.
+     */
+    public function lockedMediaTiers(): ?array
+    {
+        $tiers = $this->quote_locked ? ($this->price_snapshot['media_tiers'] ?? null) : null;
+
+        return is_array($tiers) && $tiers !== [] ? $tiers : null;
+    }
+
+    /** Pricing::mediaLine() tegen de prijzen van deze order. */
+    public function mediaLine(string $key, int $qty): ?array
+    {
+        $locked = $this->lockedMediaTiers();
+
+        return \App\Support\Pricing::mediaLine(
+            $key,
+            $qty,
+            $locked === null ? null : $locked + \App\Support\Pricing::mediaTiers(),
+        );
+    }
+
+    /**
      * De prijsopbouw van deze order zoals de orderbevestiging hem noemt, vóór
      * een eventuele kortingscode.
      *
