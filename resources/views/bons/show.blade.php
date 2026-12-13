@@ -575,7 +575,7 @@
                     {{-- Tekenvlak en override sluiten elkaar uit, één van beide sluit de bon af. --}}
                     <div x-show="!waived" style="{{ $bon->handtekeningKwijtgescholden() ? 'display:none;' : '' }}">
                         <div id="sig-cust-wrap" style="{{ $bon->customer_signature_path ? 'display:none;' : '' }}">
-                            <canvas id="sig-customer" class="border border-black bg-white" width="800" height="400" style="touch-action:none;-ms-touch-action:none;overscroll-behavior:contain;user-select:none;-webkit-user-select:none;display:block;width:100%;height:clamp(240px, 45vh, 420px);"></canvas>
+                            <canvas id="sig-customer" class="border border-black bg-white" width="800" height="400" style="touch-action:none;-ms-touch-action:none;overscroll-behavior:contain;user-select:none;-webkit-user-select:none;display:block;width:100%;height:320px;height:clamp(240px, 45svh, 420px);"></canvas>
                             <div class="flex gap-2 mt-1">
                                 <button type="button" class="text-xs underline" onclick="sigCustomer.clear()">{{ $T['clear'] }}</button>
                             </div>
