@@ -641,6 +641,33 @@
             });
         });
 
+        // Zolang er een vinger in het tekenvlak staat, scrollt de pagina niet,
+        // ook niet als de vinger tijdens het tekenen buiten het vlak schuift.
+        var fingerOnPad = false;
+        var root = document.documentElement;
+        function lockScroll() {
+            fingerOnPad = true;
+            root.style.overscrollBehavior = 'none';
+            document.body.style.overflow = 'hidden';
+        }
+        function unlockScroll() {
+            if (!fingerOnPad) return;
+            fingerOnPad = false;
+            root.style.overscrollBehavior = '';
+            document.body.style.overflow = '';
+        }
+        cCanvas.addEventListener('touchstart', lockScroll, { passive: false });
+        cCanvas.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse') lockScroll(); });
+        document.addEventListener('touchmove', function (e) {
+            if (fingerOnPad && e.cancelable) e.preventDefault();
+        }, { passive: false });
+        ['touchend', 'touchcancel', 'pointerup', 'pointercancel'].forEach(function (type) {
+            document.addEventListener(type, function (e) {
+                if (e.touches && e.touches.length) return;
+                unlockScroll();
+            });
+        });
+
         // Het tekenvlak staat verborgen zolang de override aanstaat, dus het heeft
         // dan geen afmeting. Wordt het vinkje weer uitgezet, dan meten we opnieuw.
         var waiveBox = document.querySelector('input[name="signature_waived"]');
