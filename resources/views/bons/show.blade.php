@@ -645,7 +645,15 @@
         // ook niet als de vinger tijdens het tekenen buiten het vlak schuift.
         var fingerOnPad = false;
         var root = document.documentElement;
+        var lockedX = 0, lockedY = 0;
         function lockScroll() {
+            if (!fingerOnPad) {
+                lockedX = window.scrollX;
+                lockedY = window.scrollY;
+                // Een open toetsenbord van een eerder veld laat Chrome scrollen.
+                var active = document.activeElement;
+                if (active && active !== document.body && active.blur) active.blur();
+            }
             fingerOnPad = true;
             root.style.overscrollBehavior = 'none';
             document.body.style.overflow = 'hidden';
@@ -656,6 +664,13 @@
             root.style.overscrollBehavior = '';
             document.body.style.overflow = '';
         }
+        // Vangnet: wat de pagina ook laat scrollen terwijl er getekend wordt,
+        // we zetten hem direct terug op de plek waar het tekenen begon.
+        window.addEventListener('scroll', function () {
+            if (fingerOnPad && (window.scrollY !== lockedY || window.scrollX !== lockedX)) {
+                window.scrollTo(lockedX, lockedY);
+            }
+        }, { passive: true });
         cCanvas.addEventListener('touchstart', lockScroll, { passive: false });
         cCanvas.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse') lockScroll(); });
         document.addEventListener('touchmove', function (e) {
