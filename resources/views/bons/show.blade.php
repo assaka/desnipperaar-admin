@@ -63,7 +63,7 @@
             'coupon' => 'Kortingscode', 'vat' => 'BTW 21%', 'total_incl' => 'Totaal incl. BTW', 'difference' => 'Verschil',
             'seal_numbers' => 'Zegelnummers', 'seal_hint' => 'Eén per regel of gescheiden door komma\'s.',
             'notes' => 'Notities', 'signatures' => 'Handtekeningen', 'signed_check' => '✓ Getekend',
-            'sign_again' => 'Opnieuw tekenen', 'clear' => 'Wissen', 'not_assigned' => 'nog niet toegewezen',
+            'sign_again' => 'Opnieuw tekenen', 'clear' => 'Wissen', 'tap_to_sign' => 'Tik hier om te tekenen', 'done' => 'Klaar', 'cancel' => 'Annuleren', 'not_assigned' => 'nog niet toegewezen',
             'sign_note' => 'Zodra de klant tekent wordt de ophaaldatum automatisch vastgelegd en gaat de getekende bon als PDF naar de klant. De chauffeur-handtekening wordt automatisch ingevuld vanuit het chauffeur-profiel.',
             'cannot_sign' => 'De klant kan niet ondertekenen',
             'waiver_reason' => 'Reden (verplicht)',
@@ -90,7 +90,7 @@
             'coupon' => 'Discount code', 'vat' => 'VAT 21%', 'total_incl' => 'Total incl. VAT', 'difference' => 'Difference',
             'seal_numbers' => 'Seal numbers', 'seal_hint' => 'One per line or separated by commas.',
             'notes' => 'Notes', 'signatures' => 'Signatures', 'signed_check' => '✓ Signed',
-            'sign_again' => 'Sign again', 'clear' => 'Clear', 'not_assigned' => 'not yet assigned',
+            'sign_again' => 'Sign again', 'clear' => 'Clear', 'tap_to_sign' => 'Tap here to sign', 'done' => 'Done', 'cancel' => 'Cancel', 'not_assigned' => 'not yet assigned',
             'sign_note' => 'Once the customer signs, the pickup date is recorded automatically and the signed bon is sent as a PDF to the customer. The driver signature is filled in automatically from the driver profile.',
             'cannot_sign' => 'The customer is unable to sign',
             'waiver_reason' => 'Reason (required)',
@@ -117,7 +117,7 @@
             'coupon' => 'Code de réduction', 'vat' => 'TVA 21%', 'total_incl' => 'Total TTC', 'difference' => 'Différence',
             'seal_numbers' => 'Numéros de scellés', 'seal_hint' => 'Un par ligne ou séparés par des virgules.',
             'notes' => 'Notes', 'signatures' => 'Signatures', 'signed_check' => '✓ Signé',
-            'sign_again' => 'Signer à nouveau', 'clear' => 'Effacer', 'not_assigned' => 'pas encore attribué',
+            'sign_again' => 'Signer à nouveau', 'clear' => 'Effacer', 'tap_to_sign' => 'Touchez ici pour signer', 'done' => 'Terminé', 'cancel' => 'Annuler', 'not_assigned' => 'pas encore attribué',
             'sign_note' => 'Dès que le client signe, la date d\'enlèvement est enregistrée automatiquement et le bon signé est envoyé en PDF au client. La signature du chauffeur est renseignée automatiquement depuis le profil du chauffeur.',
             'cannot_sign' => "Le client n'est pas en mesure de signer",
             'waiver_reason' => 'Motif (obligatoire)',
@@ -144,7 +144,7 @@
             'coupon' => 'Código de descuento', 'vat' => 'IVA 21%', 'total_incl' => 'Total con IVA', 'difference' => 'Diferencia',
             'seal_numbers' => 'Números de precinto', 'seal_hint' => 'Uno por línea o separados por comas.',
             'notes' => 'Notas', 'signatures' => 'Firmas', 'signed_check' => '✓ Firmado',
-            'sign_again' => 'Firmar de nuevo', 'clear' => 'Borrar', 'not_assigned' => 'aún sin asignar',
+            'sign_again' => 'Firmar de nuevo', 'clear' => 'Borrar', 'tap_to_sign' => 'Toque aquí para firmar', 'done' => 'Listo', 'cancel' => 'Cancelar', 'not_assigned' => 'aún sin asignar',
             'sign_note' => 'En cuanto el cliente firma, la fecha de recogida se registra automáticamente y el bon firmado se envía en PDF al cliente. La firma del conductor se rellena automáticamente desde el perfil del conductor.',
             'cannot_sign' => 'El cliente no está en condiciones de firmar',
             'waiver_reason' => 'Motivo (obligatorio)',
@@ -575,11 +575,26 @@
                     {{-- Tekenvlak en override sluiten elkaar uit, één van beide sluit de bon af. --}}
                     <div x-show="!waived" style="{{ $bon->handtekeningKwijtgescholden() ? 'display:none;' : '' }}">
                         <div id="sig-cust-wrap" style="{{ $bon->customer_signature_path ? 'display:none;' : '' }}">
-                            <canvas id="sig-customer" class="border border-black bg-white" width="800" height="400" style="touch-action:none;-ms-touch-action:none;overscroll-behavior:contain;user-select:none;-webkit-user-select:none;display:block;width:100%;height:320px;height:clamp(240px, 45svh, 420px);"></canvas>
+                            {{-- Tekenen gebeurt in een schermvullend vlak: op de pagina zelf
+                                 liet Chrome op Android de pagina meeschuiven tijdens het tekenen. --}}
+                            <button type="button" id="sig-open" class="w-full border border-black bg-white flex items-center justify-center" style="height:160px;">
+                                <img id="sig-preview" alt="" style="display:none;max-height:150px;max-width:100%;">
+                                <span id="sig-placeholder" class="text-gray-500 font-bold">{{ $T['tap_to_sign'] }}</span>
+                            </button>
                             <div class="flex gap-2 mt-1">
-                                <button type="button" class="text-xs underline" onclick="sigCustomer.clear()">{{ $T['clear'] }}</button>
+                                <button type="button" id="sig-clear-inline" class="text-xs underline">{{ $T['clear'] }}</button>
                             </div>
                         </div>
+                    </div>
+
+                    <div id="sig-overlay" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:1000;background:#fff;flex-direction:column;padding:12px;overscroll-behavior:contain;touch-action:none;">
+                        <div class="flex gap-2 mb-2">
+                            <button type="button" id="sig-cancel" class="border border-black px-4 py-3 text-sm">{{ $T['cancel'] }}</button>
+                            <button type="button" id="sig-clear" class="border border-black px-4 py-3 text-sm">{{ $T['clear'] }}</button>
+                            <button type="button" id="sig-done" class="flex-1 bg-black text-yellow-400 px-4 py-3 font-bold uppercase">{{ $T['done'] }}</button>
+                        </div>
+                        <div class="text-sm font-bold mb-1">{{ $T['customer'] }} · {{ $bon->order->customer_name }}</div>
+                        <canvas id="sig-customer" class="border border-black bg-white" style="touch-action:none;-ms-touch-action:none;user-select:none;-webkit-user-select:none;display:block;width:100%;flex:1 1 auto;min-height:0;"></canvas>
                     </div>
                     <input type="hidden" name="customer_signature" id="sig-customer-data">
 
@@ -617,104 +632,88 @@
         var cCanvas = document.getElementById('sig-customer');
         if (!cCanvas) return;
 
-        function fitCanvas(canvas) {
-            var ratio = Math.max(window.devicePixelRatio || 1, 1);
-            var rect  = canvas.getBoundingClientRect();
-            // Een verborgen vlak meet 0 bij 0. Zo'n maat wegschrijven laat het
-            // canvas dichtklappen, dus die slaan we over en meten later opnieuw.
-            if (rect.width < 1 || rect.height < 1) return false;
-            canvas.width  = Math.round(rect.width  * ratio);
-            canvas.height = Math.round(rect.height * ratio);
-            canvas.getContext('2d').scale(ratio, ratio);
-            return true;
-        }
-        fitCanvas(cCanvas);
+        var overlay     = document.getElementById('sig-overlay');
+        var hidden      = document.getElementById('sig-customer-data');
+        var preview     = document.getElementById('sig-preview');
+        var placeholder = document.getElementById('sig-placeholder');
+        var root        = document.documentElement;
 
         window.sigCustomer = new SignaturePad(cCanvas, { penColor: '#0A0A0A', backgroundColor: '#FFFFFF' });
 
-        // Geen body-fixed truc meer: die liet de pagina en de adresbalk meeschuiven
-        // met de vinger. touch-action:none op het canvas plus preventDefault op de
-        // touch-events van het canvas zelf houdt de pagina stil tijdens het tekenen.
-        [cCanvas].forEach(function (c) {
-            ['touchstart', 'touchmove', 'touchend'].forEach(function (type) {
-                c.addEventListener(type, function (e) { if (e.cancelable) e.preventDefault(); }, { passive: false });
-            });
-        });
+        // Wat er al getekend is, zodat opnieuw openen de krabbel terugzet.
+        var saved = null;
+        var pageY = 0;
 
-        // Zolang er een vinger in het tekenvlak staat, scrollt de pagina niet,
-        // ook niet als de vinger tijdens het tekenen buiten het vlak schuift.
-        var fingerOnPad = false;
-        var root = document.documentElement;
-        var lockedX = 0, lockedY = 0;
-        function lockScroll() {
-            if (!fingerOnPad) {
-                lockedX = window.scrollX;
-                lockedY = window.scrollY;
-                // Een open toetsenbord van een eerder veld laat Chrome scrollen.
-                var active = document.activeElement;
-                if (active && active !== document.body && active.blur) active.blur();
-            }
-            fingerOnPad = true;
-            root.style.overscrollBehavior = 'none';
+        // Het tekenvlak krijgt bij het openen een vaste maat. Klapt de adresbalk
+        // daarna in of uit, dan rekt het canvas niet mee en blijft de lijn onder de vinger.
+        function fitCanvas() {
+            cCanvas.style.flex   = '1 1 auto';
+            cCanvas.style.height = '';
+            var rect = cCanvas.getBoundingClientRect();
+            if (rect.width < 1 || rect.height < 1) return;
+            var ratio = Math.max(window.devicePixelRatio || 1, 1);
+            cCanvas.style.flex   = 'none';
+            cCanvas.style.height = rect.height + 'px';
+            cCanvas.width  = Math.round(rect.width  * ratio);
+            cCanvas.height = Math.round(rect.height * ratio);
+            cCanvas.getContext('2d').scale(ratio, ratio);
+        }
+
+        function openPad() {
+            var active = document.activeElement;
+            if (active && active.blur) active.blur();
+            pageY = window.scrollY;
+            root.style.overflow = 'hidden';
             document.body.style.overflow = 'hidden';
+            overlay.style.display = 'flex';
+            requestAnimationFrame(function () {
+                fitCanvas();
+                sigCustomer.clear();
+                if (saved) sigCustomer.fromData(saved);
+            });
         }
-        function unlockScroll() {
-            if (!fingerOnPad) return;
-            fingerOnPad = false;
-            root.style.overscrollBehavior = '';
+
+        function closePad() {
+            overlay.style.display = 'none';
+            root.style.overflow = '';
             document.body.style.overflow = '';
+            window.scrollTo(0, pageY);
         }
-        // Vangnet: wat de pagina ook laat scrollen terwijl er getekend wordt,
-        // we zetten hem direct terug op de plek waar het tekenen begon.
-        window.addEventListener('scroll', function () {
-            if (fingerOnPad && (window.scrollY !== lockedY || window.scrollX !== lockedX)) {
-                window.scrollTo(lockedX, lockedY);
-            }
-        }, { passive: true });
-        cCanvas.addEventListener('touchstart', lockScroll, { passive: false });
-        cCanvas.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse') lockScroll(); });
-        document.addEventListener('touchmove', function (e) {
-            if (fingerOnPad && e.cancelable) e.preventDefault();
-        }, { passive: false });
-        ['touchend', 'touchcancel', 'pointerup', 'pointercancel'].forEach(function (type) {
-            document.addEventListener(type, function (e) {
-                if (e.touches && e.touches.length) return;
-                unlockScroll();
-            });
+
+        function showPreview(dataUrl) {
+            hidden.value = dataUrl || '';
+            preview.src = dataUrl || '';
+            preview.style.display = dataUrl ? 'block' : 'none';
+            placeholder.style.display = dataUrl ? 'none' : '';
+        }
+
+        // Niets in het tekenvlak mag scrollen of zoomen.
+        ['touchstart', 'touchmove', 'touchend'].forEach(function (type) {
+            overlay.addEventListener(type, function (e) {
+                if (e.target === cCanvas && e.cancelable) e.preventDefault();
+            }, { passive: false });
         });
+        overlay.addEventListener('touchmove', function (e) {
+            if (e.cancelable) e.preventDefault();
+        }, { passive: false });
 
-        // Het tekenvlak staat verborgen zolang de override aanstaat, dus het heeft
-        // dan geen afmeting. Wordt het vinkje weer uitgezet, dan meten we opnieuw.
-        var waiveBox = document.querySelector('input[name="signature_waived"]');
-        if (waiveBox) {
-            waiveBox.addEventListener('change', function () {
-                if (this.checked) return;
-                requestAnimationFrame(function () {
-                    if (fitCanvas(cCanvas)) sigCustomer.clear();
-                });
-            });
-        }
-
-        // Vangnet voor elk vlak dat bij het laden nog geen afmeting had, of het
-        // nu door de override kwam of doordat de klant al had getekend.
-        if (typeof ResizeObserver !== 'undefined') {
-            var pads = [[cCanvas, function () { return sigCustomer; }]];
-            pads.forEach(function (pair) {
-                var canvas = pair[0];
-                if (canvas.width > 0) return;
-                var observer = new ResizeObserver(function () {
-                    if (fitCanvas(canvas)) {
-                        pair[1]().clear();
-                        observer.disconnect();
-                    }
-                });
-                observer.observe(canvas);
-            });
-        }
-
-        var form = cCanvas.closest('form');
-        form.addEventListener('submit', function () {
-            if (!sigCustomer.isEmpty()) document.getElementById('sig-customer-data').value = sigCustomer.toDataURL('image/png');
+        document.getElementById('sig-open').addEventListener('click', openPad);
+        document.getElementById('sig-cancel').addEventListener('click', closePad);
+        document.getElementById('sig-clear').addEventListener('click', function () { sigCustomer.clear(); });
+        document.getElementById('sig-done').addEventListener('click', function () {
+            if (sigCustomer.isEmpty()) {
+                saved = null;
+                showPreview('');
+            } else {
+                saved = sigCustomer.toData();
+                showPreview(sigCustomer.toDataURL('image/png'));
+            }
+            closePad();
+        });
+        document.getElementById('sig-clear-inline').addEventListener('click', function () {
+            saved = null;
+            sigCustomer.clear();
+            showPreview('');
         });
     })();
     </script>
