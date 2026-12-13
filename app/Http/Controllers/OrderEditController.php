@@ -142,6 +142,25 @@ class OrderEditController extends Controller
             }
         }
 
+        // Een geaccepteerde offerte rekent met zijn eigen regels en niet met
+        // box_count. Zonder dit bleef de orderpagina, bon en factuur op het oude
+        // aantal dozen staan nadat hier een ander aantal was ingevuld.
+        if ($heeftOfferteRegels
+            && ((int) $data['box_count'] !== (int) $order->box_count
+                || (int) $data['container_count'] !== (int) $order->container_count)) {
+            $synced = $this->syncQuoteLineCounts($order, (int) $data['box_count'], (int) $data['container_count']);
+            if ($synced !== null) {
+                $attributes['quote_lines']            = $synced;
+                $attributes['quoted_amount_excl_btw'] = round(array_sum(array_map(
+                    fn ($l) => empty($l['optional']) ? (float) ($l['subtotal'] ?? 0) : 0, $synced
+                )), 2);
+                $notes[] = 'de offerteregels zijn aangepast aan het nieuwe aantal, nieuw bedrag € '
+                    .number_format($attributes['quoted_amount_excl_btw'], 2, ',', '.').' excl. btw';
+            } else {
+                $notes[] = 'let op: deze order rekent met vrije offerteregels, het bedrag is niet aangepast aan het nieuwe aantal';
+            }
+        }
+
         $order->update($attributes);
 
         // Staat er een korting op, dan is de grondslag mogelijk veranderd. Het
@@ -192,6 +211,57 @@ class OrderEditController extends Controller
         return back()->with('status', 'Order '.$order->order_number
             .($changed ? ' bijgewerkt.' : ' ongewijzigd.')
             .($notes ? ' '.ucfirst(implode('. ', $notes)).'.' : ''));
+    }
+
+    /**
+     * Zet de standaard doos- en containerregels in de offerteregels op de nieuwe
+     * aantallen. De eenheidsprijzen blijven die van de offerte, alleen het aantal
+     * verandert; andere regels (ophaalkosten, vrije tekst) blijven staan.
+     * Null als de offerte geen standaardregels voor dozen of containers heeft:
+     * dan is niet te zeggen welke regel het aantal draagt.
+     */
+    private function syncQuoteLineCounts(Order $order, int $boxes, int $containers): ?array
+    {
+        $boxLabels       = ['Kennismaking — eerste doos', 'Daarna eerste doos', 'Eerste doos', 'Volgende dozen'];
+        $containerLabels = ['Eerste rolcontainer 240 L', 'Volgende rolcontainers'];
+        $standard        = array_merge($boxLabels, $containerLabels);
+
+        $lines = array_values($order->quote_lines);
+        $has   = fn (array $labels) => collect($lines)->contains(fn ($l) => in_array($l['label'] ?? '', $labels, true));
+
+        // Alleen bijwerken wat de offerte zelf als standaardregel heeft, en een
+        // teller die verandert terwijl er geen standaardregel voor is: dan niet.
+        if (($boxes !== (int) $order->box_count && ! $has($boxLabels) && $order->box_count > 0)
+            || ($containers !== (int) $order->container_count && ! $has($containerLabels) && $order->container_count > 0)
+            || (! $has($standard))) {
+            return null;
+        }
+
+        // De afgesproken eenheidsprijs per label; ontbreekt hij, dan de prijs van nu.
+        $agreed = [];
+        foreach ($lines as $l) {
+            if (in_array($l['label'] ?? '', $standard, true)) {
+                $agreed[$l['label']] = (float) ($l['unit'] ?? 0);
+            }
+        }
+
+        $fresh = [];
+        foreach (Pricing::quote($boxes, $containers, (bool) $order->pilot, (bool) $order->first_box_free)['lines'] as $l) {
+            $unit    = $agreed[$l['label']] ?? (float) $l['unit'];
+            $fresh[] = [
+                'label'    => $l['label'],
+                'qty'      => $l['qty'],
+                'unit'     => $unit,
+                'subtotal' => round($unit * $l['qty'], 2),
+            ];
+        }
+
+        // De nieuwe standaardregels komen op de plek van de eerste oude.
+        $first = collect($lines)->search(fn ($l) => in_array($l['label'] ?? '', $standard, true));
+        $rest  = array_values(array_filter($lines, fn ($l) => ! in_array($l['label'] ?? '', $standard, true)));
+        array_splice($rest, $first, 0, $fresh);
+
+        return $rest;
     }
 
     /** De bevestiging nasturen zonder verder iets te wijzigen. */
