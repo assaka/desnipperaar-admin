@@ -139,6 +139,9 @@
                 @endif
             </div>
             @if ($invoice->sent_at) <div class="text-sm"><strong>Verzonden:</strong> {{ $invoice->sent_at->format('Y-m-d H:i') }}</div> @endif
+            @foreach ($invoice->reminders ?? [] as $sentAt)
+                <div class="text-sm"><span class="text-red-700 font-bold">&#10003;</span> <strong>Herinnering:</strong> {{ \Carbon\Carbon::parse($sentAt)->format('Y-m-d H:i') }}</div>
+            @endforeach
             @if ($invoice->paid_at) <div class="text-sm"><strong>Betaald:</strong> {{ $invoice->paid_at->format('Y-m-d H:i') }}</div> @endif
         </div>
     </section>

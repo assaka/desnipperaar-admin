@@ -59,6 +59,9 @@
                     <td class="text-right font-mono font-bold">€ {{ number_format($inv->amount_incl_btw, 2, ',', '.') }}</td>
                     <td>
                         <span class="inline-block px-2 py-1 text-xs font-bold uppercase {{ $statusColor }}">{{ $inv->status }}</span>
+                        @foreach ($inv->reminders ?? [] as $sentAt)
+                            <span class="text-red-700 font-bold" title="Herinnering {{ \Carbon\Carbon::parse($sentAt)->format('d-m-Y H:i') }}">&#10003;</span>
+                        @endforeach
                     </td>
                 </tr>
             @empty

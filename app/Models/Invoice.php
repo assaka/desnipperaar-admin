@@ -32,7 +32,7 @@ class Invoice extends Model
         'customer_address', 'customer_postcode', 'customer_city',
         'lines',
         'amount_excl_btw', 'vat_rate', 'vat_amount', 'amount_incl_btw',
-        'issued_at', 'due_at', 'sent_at', 'paid_at',
+        'issued_at', 'due_at', 'sent_at', 'paid_at', 'reminders',
         'status', 'pdf_path',
     ];
 
@@ -48,6 +48,7 @@ class Invoice extends Model
         'period_end'      => 'date',
         'sent_at'         => 'datetime',
         'paid_at'         => 'datetime',
+        'reminders'       => 'array',
     ];
 
     /**
