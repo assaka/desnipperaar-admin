@@ -139,17 +139,14 @@ class WhatsApp
 
         $out = [];
         foreach (self::relevantKeys($order) as $key) {
-            // De reviewvraag gaat altijd in het Nederlands, ook bij een order in
-            // een andere taal. Achter de link zit een Nederlands bedrijfsprofiel
-            // met een Nederlands schrijfscherm, dus een Spaanse aanhef zou een
-            // verwachting wekken die Google niet waarmaakt. Zie ook
-            // App\Mail\ReviewRequested.
-            $bron = $key === 'review' ? self::lines('nl') : $lines;
-
+            // Ook de reviewvraag gaat in de taal van de klant. Google toont het
+            // schrijfscherm in de taal van de browser van de klant, dus een
+            // Engelse vraag past bij wat de klant daarna ziet. De reviewmail
+            // (App\Mail\ReviewRequested) blijft wel Nederlands.
             $out[] = [
                 'key'   => $key,
                 'label' => self::LABELS[$key],
-                'text'  => trim(strtr($bron[$key] ?? '', $vars)),
+                'text'  => trim(strtr($lines[$key] ?? '', $vars)),
             ];
         }
 
@@ -294,6 +291,7 @@ class WhatsApp
                 'aanvraag' => "Hello {naam},\n\nWe have received your request {nummer}. We will schedule a pickup and let you know.\n\nIf you have any questions, just ask here.\n\nKind regards,\n{ik} - DeSnipperaar",
                 'opgehaald' => "Hello {naam},\n\nWe have collected everything for order {nummer}. As soon as it has been destroyed we will email you the certificate.\n\nKind regards,\n{ik} - DeSnipperaar",
                 'certificaat' => "Hello {naam},\n\nEverything from order {nummer} has been destroyed. The certificate is in your inbox.\n\nThank you for your business.\n\nKind regards,\n{ik} - DeSnipperaar",
+                'review' => "Hi {naam},\n\nThanks again for your trust, and I hope everything went to your satisfaction.\n\nI'd really appreciate it if you could leave a review. It would help me a lot.\n{review}\n\nThanks in advance, and have a nice day!\n\nKind regards,\n{ik} - DeSnipperaar",
                 'vrij' => '',
             ],
             'fr' => [
@@ -304,6 +302,7 @@ class WhatsApp
                 'aanvraag' => "Bonjour {naam},\n\nNous avons bien reçu votre demande {nummer}. Nous planifions un enlèvement et nous vous tenons au courant.\n\nSi vous avez des questions, posez-les ici.\n\nCordialement,\n{ik} - DeSnipperaar",
                 'opgehaald' => "Bonjour {naam},\n\nNous avons enlevé le tout pour la commande {nummer}. Dès que la destruction est faite, nous vous envoyons le certificat par e-mail.\n\nCordialement,\n{ik} - DeSnipperaar",
                 'certificaat' => "Bonjour {naam},\n\nTout ce qui relève de la commande {nummer} a été détruit. Le certificat se trouve dans votre boîte mail.\n\nMerci de votre confiance.\n\nCordialement,\n{ik} - DeSnipperaar",
+                'review' => "Bonjour {naam},\n\nMerci encore pour votre confiance, j'espère que tout s'est déroulé à votre satisfaction.\n\nJe vous serais très reconnaissant de bien vouloir laisser un avis. Cela m'aiderait beaucoup.\n{review}\n\nMerci d'avance et bonne journée !\n\nCordialement,\n{ik} - DeSnipperaar",
                 'vrij' => '',
             ],
             'es' => [
@@ -314,6 +313,7 @@ class WhatsApp
                 'aanvraag' => "Hola {naam},\n\nHemos recibido su solicitud {nummer}. Vamos a planificar una recogida y le avisamos.\n\nSi tiene alguna duda, pregúntenos aquí.\n\nUn saludo,\n{ik} - DeSnipperaar",
                 'opgehaald' => "Hola {naam},\n\nHemos recogido todo el pedido {nummer}. En cuanto esté destruido le enviamos el certificado por correo.\n\nUn saludo,\n{ik} - DeSnipperaar",
                 'certificaat' => "Hola {naam},\n\nTodo el pedido {nummer} ha sido destruido. El certificado está en su correo.\n\nGracias por confiar en nosotros.\n\nUn saludo,\n{ik} - DeSnipperaar",
+                'review' => "Hola {naam},\n\nGracias de nuevo por su confianza, espero que todo haya sido de su satisfacción.\n\nLe agradecería mucho que dejara una reseña. Me ayudaría mucho.\n{review}\n\n¡Gracias de antemano y que tenga un buen día!\n\nUn saludo,\n{ik} - DeSnipperaar",
                 'vrij' => '',
             ],
         ];
