@@ -75,6 +75,7 @@
             <div>{{ $invoice->customer_name }}</div>
             @if ($invoice->customer_address) <div>{{ $invoice->customer_address }}</div> @endif
             <div>{{ $invoice->customer_postcode }} {{ $invoice->customer_city }}</div>
+            @if ($invoice->customer_reference) <div>Kenmerk: <strong>{{ $invoice->customer_reference }}</strong></div> @endif
         </div>
             </td>
             <td class="doc-info">

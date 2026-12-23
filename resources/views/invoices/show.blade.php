@@ -129,6 +129,7 @@
             <div>{{ $invoice->customer_name }}</div>
             <div>{{ $invoice->customer_email }}</div>
             <div class="mt-2 text-sm">{{ $invoice->customer_address }}<br>{{ $invoice->customer_postcode }} {{ $invoice->customer_city }}</div>
+            @if ($invoice->customer_reference) <div>Kenmerk: <strong>{{ $invoice->customer_reference }}</strong></div> @endif
         </div>
         <div>
             <h2 class="font-black mb-2">Data</h2>
