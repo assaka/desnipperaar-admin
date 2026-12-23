@@ -5,6 +5,10 @@
 
 <p>Aquí tiene la factura <strong style="font-family:'Courier New',monospace;background:#F5C518;padding:2px 6px;">{{ $invoice->invoice_number }}</strong> del pedido {{ $invoice->order->order_number }}.</p>
 
+@if ($invoice->customer_reference)
+<p>Su referencia: <strong>{{ $invoice->customer_reference }}</strong></p>
+@endif
+
 <table cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:20px 0;background:#F7F7F4;border-left:4px solid #F5C518;">
     <tr>
         <td style="padding:14px 18px;">
